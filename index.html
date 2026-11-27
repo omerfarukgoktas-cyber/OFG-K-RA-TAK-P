@@ -157,3 +157,116 @@ download('\uFEFF'+text,'OFG-musteriler.csv','text/csv;charset=utf-8');
 home();
 </script>
 </html>
+
+
+<script>
+
+document.title='OFG Kira Takip V3';
+
+document.querySelector('header').innerHTML=
+
+'<h1>OFG</h1>KİRA TAKİP SİSTEMİ · V3';
+
+const oldContracts=contracts;
+
+contracts=function(){
+
+oldContracts();
+
+let cards=a.querySelectorAll('article');
+
+let active=d.filter(r=>r.status==='Aktif'&&r[fields[8]]);
+
+cards.forEach((card,i)=>{
+
+let r=active[i];
+
+let date=new Date(r[fields[8]]+'T09:00:00');
+
+date.setDate(date.getDate()-30);
+
+let p=document.createElement('p');
+
+p.textContent='Bildirim tarihi: '+date.toLocaleDateString('tr-TR')+' - 09:00';
+
+card.appendChild(p);
+
+let b=document.createElement('button');
+
+b.textContent='🔔 Bildirim Oluştur';
+
+b.onclick=()=>calendarReminder(r,date);
+
+card.appendChild(b);
+
+});
+
+};
+
+function calendarReminder(r,date){
+
+if(isNaN(date.getTime())){
+
+alert('Kontrat bitiş tarihini kontrol edin.');
+
+return;
+
+}
+
+if(date<=new Date()){
+
+alert('30 günlük bildirim tarihi geçmiş.');
+
+return;
+
+}
+
+let stamp=x=>x.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+
+let end=new Date(date.getTime()+900000);
+
+let ics=[
+
+'BEGIN:VCALENDAR',
+
+'VERSION:2.0',
+
+'PRODID:-//OFG//Kira Takip//TR',
+
+'BEGIN:VEVENT',
+
+'UID:'+Date.now()+'@ofg',
+
+'DTSTAMP:'+stamp(new Date()),
+
+'DTSTART:'+stamp(date),
+
+'DTEND:'+stamp(end),
+
+'SUMMARY:OFG - Kontrat Yenileme',
+
+'DESCRIPTION:Kira kontratinin bitmesine 30 gun kaldi.',
+
+'BEGIN:VALARM',
+
+'TRIGGER:PT0M',
+
+'ACTION:DISPLAY',
+
+'DESCRIPTION:Kontrat yenileme zamani',
+
+'END:VALARM',
+
+'END:VEVENT',
+
+'END:VCALENDAR'
+
+].join('\r\n')+'\r\n';
+
+download(ics,'OFG-Bildirim.ics','text/calendar');
+
+}
+
+home();
+
+</script>
