@@ -270,3 +270,78 @@ download(ics,'OFG-Bildirim.ics','text/calendar');
 home();
 
 </script>
+
+<script>
+document.title='OFG Kira Takip V4';
+document.querySelector('header').innerHTML=
+'<h1>OFG</h1>KİRA TAKİP SİSTEMİ · V4';
+
+calendarReminder=function(r,date){
+if(isNaN(date.getTime())||date<=new Date()){
+alert('Bildirim tarihi geçmiş veya geçersiz.');
+return;
+}
+
+let esc=s=>String(s||'').replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/;/g,'\\;').replace(/,/g,'\\,');
+let stamp=x=>x.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z';
+
+let tenant=r[fields[0]]||'Kiracı';
+let owner=r[fields[2]]||'Belirtilmedi';
+let finish=r[fields[8]];
+
+let detail='Kiracı: '+tenant+
+'\nMülk sahibi: '+owner+
+'\nKontrat bitişi: '+finish+
+'\nSözleşmenin bitmesine 30 gün kaldı.';
+
+let ics=[
+'BEGIN:VCALENDAR',
+'VERSION:2.0',
+'PRODID:-//OFG//Kira Takip//TR',
+'BEGIN:VEVENT',
+'UID:'+Date.now()+'@ofg',
+'DTSTAMP:'+stamp(new Date()),
+'DTSTART:'+stamp(date),
+'DTEND:'+stamp(new Date(date.getTime()+900000)),
+'SUMMARY:'+esc('OFG - '+tenant+' - Kontrat Yenileme'),
+'DESCRIPTION:'+esc(detail),
+'BEGIN:VALARM',
+'TRIGGER:PT0M',
+'ACTION:DISPLAY',
+'DESCRIPTION:'+esc(detail),
+'END:VALARM',
+'END:VEVENT',
+'END:VCALENDAR'
+].join('\r\n')+'\r\n';
+
+download(ics,'OFG-Bildirim.ics','text/calendar;charset=utf-8');
+};
+
+let logo=document.createElement('canvas');
+logo.width=180;
+logo.height=180;
+let ctx=logo.getContext('2d');
+ctx.fillStyle='#003b79';
+ctx.fillRect(0,0,180,180);
+ctx.strokeStyle='white';
+ctx.lineWidth=6;
+ctx.beginPath();
+ctx.moveTo(48,55);
+ctx.lineTo(90,22);
+ctx.lineTo(132,55);
+ctx.stroke();
+ctx.fillStyle='white';
+ctx.textAlign='center';
+ctx.font='bold 55px Arial';
+ctx.fillText('OFG',90,112);
+ctx.fillStyle='#df1835';
+ctx.fillRect(0,128,180,7);
+ctx.fillStyle='white';
+ctx.font='bold 17px Arial';
+ctx.fillText('KİRA TAKİP',90,160);
+let ico=document.createElement('link');
+ico.rel='apple-touch-icon';
+ico.href=logo.toDataURL('image/png');
+document.head.appendChild(ico);
+home();
+</script>
