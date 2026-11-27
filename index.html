@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="tr">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OFG Kira Takip</title>
+<style>
+body{font:16px Arial;background:#eef2f8;margin:0;color:#003b79}
+header{background:#003b79;color:white;text-align:center;padding:25px;border-bottom:5px solid #df1835}
+main{padding:16px}
+button,input,select,textarea{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:9px;font-size:16px}
+button{background:#003b79;color:white;border:0}
+input,select,textarea{border:1px solid #ccc}
+.red{background:#df1835}
+article{background:white;padding:15px;margin:12px 0;border-radius:12px;white-space:pre-wrap}
+</style>
+<header><h1>OFG</h1>KİRA TAKİP SİSTEMİ</header>
+<main>
+<div id="app"></div>
+</main>
+<script>
+let a=document.getElementById('app');
+let d=JSON.parse(localStorage.getItem('ofg')||'[]');
+let fields=['Kiracı Adı Soyadı','Kiracı Telefonu','Mülk Sahibi','Mülk Sahibi Telefonu','Adres','Aylık Kira','Depozito','Kontrat Başlangıcı','Kontrat Bitişi','Ödeme Günü','Notlar'];
+function save(){
+localStorage.setItem('ofg',JSON.stringify(d));
+}
+function home(){
+a.innerHTML=`<article>Aktif Kiracı: ${d.filter(x=>x.status==='Aktif').length}
+Pasif Kiracı: ${d.filter(x=>x.status==='Pasif').length}</article>
+<button class="red" onclick="edit()">+ Müşteri Ekle</button>
+<button onclick="list()">Müşteri Listesi</button>`;
+}
+function edit(i=-1){
+a.innerHTML='<button onclick="home()">Ana Ekran</button><form id="f"></form>';
+let f=document.getElementById('f');
+fields.forEach((k,j)=>{
+let l=document.createElement('label');
+l.textContent=k;
+let n=document.createElement('input');
+n.name=k;
+n.type=j===7||j===8?'date':j===1||j===3?'tel':'text';
+n.value=d[i]?.[k]||'';
+n.required=j===0;
+l.appendChild(n);
+f.appendChild(l);
+});
+f.insertAdjacentHTML('beforeend','<select name="status"><option>Aktif</option><option>Pasif</option></select><button class="red">Kaydet</button>');
+f.elements.status.value=d[i]?.status||'Aktif';
+f.onsubmit=e=>{
+e.preventDefault();
+let r=Object.fromEntries(new FormData(f));
+if(i===-1)d.push(r);else d[i]=r;
+save();list();
+};
+}
+function list(){
+a.innerHTML='<button onclick="home()">Ana Ekran</button><h2>Müşteri Listesi</h2>';
+d.forEach((r,i)=>{
+let c=document.createElement('article');
+c.textContent=fields.map(k=>k+': '+(r[k]||'')).join('\n')+'\nDurum: '+r.status;
+c.insertAdjacentHTML('beforeend',`<button onclick="edit(${i})">Düzenle</button><button class="red" onclick="del(${i})">Sil</button>`);
+a.appendChild(c);
+});
+}
+function del(i){
+if(confirm('Kayıt silinsin mi?')){
+d.splice(i,1);save();list();
+}
+}
+home();
+</script>
+</html>
