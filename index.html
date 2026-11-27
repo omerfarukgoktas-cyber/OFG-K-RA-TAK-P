@@ -3,43 +3,53 @@
 <html lang="tr">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OFG Kira Takip</title>
+<title>OFG Kira Takip V2</title>
 <style>
-body{font:16px Arial;background:#eef2f8;margin:0;color:#003b79}
-header{background:#003b79;color:white;text-align:center;padding:25px;border-bottom:5px solid #df1835}
-main{padding:16px}
-button,input,select,textarea{box-sizing:border-box;width:100%;padding:14px;margin:6px 0;border-radius:9px;font-size:16px}
-button{background:#003b79;color:white;border:0}
-input,select,textarea{border:1px solid #ccc}
+*{box-sizing:border-box}
+body{font:16px -apple-system,Arial;background:#eef2f8;margin:0;color:#003b79}
+header{background:#003b79;color:white;text-align:center;padding:24px;border-bottom:5px solid #df1835}
+h1{font-size:40px;margin:5px}
+main{padding:16px;max-width:650px;margin:auto}
+button,input,select,textarea{width:100%;padding:14px;margin:6px 0;border-radius:10px;font-size:16px}
+button{background:#003b79;color:white;border:0;font-weight:bold}
+input,select,textarea{border:1px solid #ccd5df;background:white}
 .red{background:#df1835}
-article{background:white;padding:15px;margin:12px 0;border-radius:12px;white-space:pre-wrap}
+.green{background:#16834b}
+article{background:white;padding:16px;margin:12px 0;border-radius:14px;white-space:pre-wrap}
+.stats{display:flex;gap:12px}
+.stats article{flex:1;text-align:center}
+strong{font-size:30px;display:block}
+footer{text-align:center;font-size:12px;padding:20px}
 </style>
-<header><h1>OFG</h1>KİRA TAKİP SİSTEMİ</header>
-<main>
-<div id="app"></div>
-</main>
+<header><h1>OFG</h1>KİRA TAKİP SİSTEMİ · V2</header>
+<main id="app"></main>
+<footer>OFG Gayrimenkul Yönetimi</footer>
 <script>
 let a=document.getElementById('app');
 let d=JSON.parse(localStorage.getItem('ofg')||'[]');
 let fields=['Kiracı Adı Soyadı','Kiracı Telefonu','Mülk Sahibi','Mülk Sahibi Telefonu','Adres','Aylık Kira','Depozito','Kontrat Başlangıcı','Kontrat Bitişi','Ödeme Günü','Notlar'];
-function save(){
-localStorage.setItem('ofg',JSON.stringify(d));
-}
+let back='<button onclick="home()">‹ Ana Ekran</button>';
+function save(){localStorage.setItem('ofg',JSON.stringify(d))}
 function home(){
-a.innerHTML=`<article>Aktif Kiracı: ${d.filter(x=>x.status==='Aktif').length}
-Pasif Kiracı: ${d.filter(x=>x.status==='Pasif').length}</article>
+a.innerHTML=`<div class="stats">
+<article onclick="list('Aktif')"><strong>${d.filter(x=>x.status==='Aktif').length}</strong>Aktif Kiracı</article>
+<article onclick="list('Pasif')"><strong style="color:#df1835">${d.filter(x=>x.status==='Pasif').length}</strong>Pasif Kiracı</article>
+</div>
 <button class="red" onclick="edit()">+ Müşteri Ekle</button>
-<button onclick="list()">Müşteri Listesi</button>`;
+<button onclick="list()">Müşteri Listesi</button>
+<button onclick="payments()">Kira Ödemeleri</button>
+<button onclick="contracts()">Kontrat Takibi</button>
+<button onclick="backup()">Yedekleme / Excel</button>`;
 }
 function edit(i=-1){
-a.innerHTML='<button onclick="home()">Ana Ekran</button><form id="f"></form>';
+a.innerHTML=back+'<h2>Müşteri Bilgileri</h2><form id="f"></form>';
 let f=document.getElementById('f');
 fields.forEach((k,j)=>{
 let l=document.createElement('label');
 l.textContent=k;
 let n=document.createElement('input');
 n.name=k;
-n.type=j===7||j===8?'date':j===1||j===3?'tel':'text';
+n.type=j===7||j===8?'date':j===1||j===3?'tel':j===5||j===6||j===9?'number':'text';
 n.value=d[i]?.[k]||'';
 n.required=j===0;
 l.appendChild(n);
@@ -50,23 +60,99 @@ f.elements.status.value=d[i]?.status||'Aktif';
 f.onsubmit=e=>{
 e.preventDefault();
 let r=Object.fromEntries(new FormData(f));
+r.paid=d[i]?.paid||{};
 if(i===-1)d.push(r);else d[i]=r;
 save();list();
 };
 }
-function list(){
-a.innerHTML='<button onclick="home()">Ana Ekran</button><h2>Müşteri Listesi</h2>';
+function list(status='Tümü'){
+a.innerHTML=back+'<h2>Müşteri Listesi</h2><input id="q" placeholder="Müşteri ara" oninput="draw()"><select id="s" onchange="draw()"><option>Tümü</option><option>Aktif</option><option>Pasif</option></select><div id="rows"></div>';
+document.getElementById('s').value=status;
+draw();
+}
+function draw(){
+let q=document.getElementById('q').value.toLocaleLowerCase('tr');
+let s=document.getElementById('s').value;
+let rows=document.getElementById('rows');
+rows.innerHTML='';
 d.forEach((r,i)=>{
+if(s!=='Tümü'&&r.status!==s)return;
+if(!fields.map(k=>r[k]||'').join(' ').toLocaleLowerCase('tr').includes(q))return;
 let c=document.createElement('article');
 c.textContent=fields.map(k=>k+': '+(r[k]||'')).join('\n')+'\nDurum: '+r.status;
-c.insertAdjacentHTML('beforeend',`<button onclick="edit(${i})">Düzenle</button><button class="red" onclick="del(${i})">Sil</button>`);
-a.appendChild(c);
+c.insertAdjacentHTML('beforeend',`<button onclick="edit(${i})">Düzenle</button><button onclick="call(${i})">Telefonla Ara</button><button class="green" onclick="wa(${i})">WhatsApp</button><button class="red" onclick="del(${i})">Sil</button>`);
+rows.appendChild(c);
 });
 }
 function del(i){
-if(confirm('Kayıt silinsin mi?')){
-d.splice(i,1);save();list();
+if(confirm('Kayıt silinsin mi?')){d.splice(i,1);save();list()}
 }
+function call(i){
+let p=(d[i][fields[1]]||'').replace(/[^\d+]/g,'');
+if(p)location.href='tel:'+p;
+}
+function wa(i){
+let p=(d[i][fields[1]]||'').replace(/\D/g,'');
+if(p.startsWith('0'))p='90'+p.slice(1);
+else if(p.length===10)p='90'+p;
+if(p)location.href='https://wa.me/'+p;
+}
+let now=new Date();
+let m=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+function payments(){
+a.innerHTML=back+'<h2>Kira Ödemeleri</h2><input type="month" id="month" onchange="m=this.value;payments()">';
+document.getElementById('month').value=m;
+d.forEach((r,i)=>{
+if(r.status!=='Aktif')return;
+let c=document.createElement('article');
+c.textContent=r[fields[0]]+'\n'+r[fields[5]]+' TL\nÖdeme günü: '+r[fields[9]];
+let b=document.createElement('button');
+b.textContent=r.paid?.[m]?'Ödendi ✓':'Ödenmedi';
+b.className=r.paid?.[m]?'green':'red';
+b.onclick=()=>{
+r.paid=r.paid||{};
+r.paid[m]=!r.paid[m];
+save();payments();
+};
+c.appendChild(b);a.appendChild(c);
+});
+}
+function contracts(){
+a.innerHTML=back+'<h2>Kontrat Takibi</h2>';
+let today=new Date();today.setHours(0,0,0,0);
+d.filter(r=>r.status==='Aktif'&&r[fields[8]]).forEach(r=>{
+let n=Math.round((new Date(r[fields[8]]+'T00:00:00')-today)/86400000);
+let c=document.createElement('article');
+c.textContent=r[fields[0]]+'\nBitiş: '+r[fields[8]]+'\n'+(n<0?-n+' gün önce bitti':n+' gün kaldı');
+if(n<=30)c.style.color='#df1835';
+a.appendChild(c);
+});
+}
+function download(content,name,type){
+let u=URL.createObjectURL(new Blob([content],{type}));
+let b=document.createElement('a');
+b.href=u;b.download=name;b.click();
+setTimeout(()=>URL.revokeObjectURL(u),2000);
+}
+function backup(){
+a.innerHTML=back+'<h2>Yedekleme</h2><button onclick="download(JSON.stringify(d),\'OFG-yedek.json\',\'application/json\')">Yedek Dosyasını İndir</button><button onclick="csv()">Excel CSV Aktar</button><p>Yedekten geri yükle:</p><input type="file" accept=".json" onchange="restore(this)">';
+}
+function restore(input){
+let f=input.files[0];if(!f)return;
+f.text().then(t=>{
+let x=JSON.parse(t);
+if(!Array.isArray(x)||!x.every(r=>r&&typeof r[fields[0]]==='string'&&['Aktif','Pasif'].includes(r.status)))throw Error();
+if(confirm('Mevcut kayıtlar yedekle değiştirilsin mi?')){d=x;save();home()}
+}).catch(()=>alert('Geçersiz yedek dosyası'));
+}
+function csv(){
+let quote=v=>{
+let s=String(v??'');
+if(/^[=+@\-]/.test(s))s="'"+s;
+return '"'+s.replace(/"/g,'""')+'"';
+};
+let text=[fields.concat('Durum'),...d.map(r=>fields.map(k=>r[k]).concat(r.status))].map(row=>row.map(quote).join(';')).join('\r\n');
+download('\uFEFF'+text,'OFG-musteriler.csv','text/csv;charset=utf-8');
 }
 home();
 </script>
